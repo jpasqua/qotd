@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ham Question of the Day</title>
+  <link rel="stylesheet" href="static/style.css">
+  <script src="static/app.js" defer></script>
+</head>
+<body>
+<main class="card">
+  <h1>Ham Question of the Day</h1>
+  <fieldset class="classes"><legend>License class</legend>
+    <label><input type="radio" name="class" value="technician" checked> Technician</label>
+    <label><input type="radio" name="class" value="general"> General</label>
+    <label><input type="radio" name="class" value="extra"> Amateur Extra</label>
+    <a id="refresh" href="#">[Refresh]</a>
+  </fieldset>
+  <div id="question-area" aria-busy="true">
+    <h2><span id="question-id" class="question-id"></span><span id="question">Loading question…</span></h2>
+    <p id="figure-container" hidden><a id="figure" target="_blank" rel="noopener noreferrer">View figure <span class="hint">(opens in a new tab)</span></a></p>
+    <form id="answer-form"><fieldset id="answers"><legend class="sr-only">Choose an answer</legend></fieldset>
+    </form>
+    <p id="result" role="status" aria-live="polite"></p>
+  </div>
+  <noscript>This question requires JavaScript to be enabled.</noscript>
+</main>
+<span class="credit" tabindex="0" aria-label="Powered by KR4ML.net"><span aria-hidden="true">i</span><span class="credit-tooltip" role="tooltip">Powered by KR4ML.net</span></span>
+</body>
+</html>

@@ -1,0 +1,121 @@
+"""Embeddable amateur radio questions, implemented as a dependency-free WSGI app."""
+import datetime as dt
+import json
+import mimetypes
+import os
+from pathlib import Path
+import re
+import secrets
+from urllib.parse import parse_qs
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / 'data'
+FIGURES = ROOT / 'figures'
+CLASSES = ('technician', 'general', 'extra')
+POOL_NAME = re.compile(r'^(technician|general|extra)_(\d{4}-\d{2}-\d{2})\.json$')
+FIGURE_REF = re.compile(r'\bfig(?:ure)?\.?\s+([a-z]\d*-\d+)\b', re.I)
+
+
+def active_pool(license_class, today=None):
+    today = today or dt.datetime.now(ZoneInfo('America/Los_Angeles')).date()
+    candidates = []
+    for path in DATA.glob(f'{license_class}_*.json'):
+        match = POOL_NAME.fullmatch(path.name)
+        if not match:
+            continue
+        try:
+            expires = dt.date.fromisoformat(match.group(2))
+        except ValueError:
+            continue
+        if expires >= today:
+            candidates.append((expires, path))
+    if not candidates:
+        raise ValueError(f'No current {license_class} question pool is available.')
+    return min(candidates)[1]
+
+
+def figure_for(question):
+    name = question.get('figure', '').strip()
+    match = FIGURE_REF.search(' '.join([question.get('question', ''), *question.get('answers', [])]))
+    if not name and not match:
+        return False, None
+    if not name:
+        name = match.group(1) + '.png'
+    # Figure names are local filenames, never paths supplied by a question file.
+    if Path(name).name != name or not re.fullmatch(r'[\w.-]+\.(?:png|jpe?g|gif|webp)', name, re.I):
+        return True, None
+    path = FIGURES / name
+    return True, name if path.is_file() else None
+
+
+def choose_question(license_class, allow_figures=True, previous=None):
+    with active_pool(license_class).open(encoding='utf-8') as f:
+        pool = json.load(f)
+    eligible = []
+    for q in pool:
+        requires_figure, figure = figure_for(q)
+        if requires_figure and (not allow_figures or not figure):
+            continue
+        if (not isinstance(q.get('id'), str) or not isinstance(q.get('question'), str)
+                or not isinstance(q.get('answers'), list) or len(q['answers']) != 4
+                or not all(isinstance(a, str) for a in q['answers'])
+                or type(q.get('correct')) is not int or not 0 <= q['correct'] < 4):
+            continue
+        eligible.append((q, figure))
+    if not eligible:
+        raise ValueError(f'No usable {license_class} questions are available.')
+    alternatives = [item for item in eligible if item[0]['id'] != previous]
+    q, figure = secrets.choice(alternatives or eligible)
+    return {k: q[k] for k in ('id', 'question', 'answers', 'correct')} | {'figure': figure}
+
+
+def application(environ, start_response):
+    path = environ.get('PATH_INFO', '/')
+    if path == '' and environ.get('SCRIPT_NAME'):
+        location = environ['SCRIPT_NAME'] + '/'
+        if environ.get('QUERY_STRING'):
+            location += '?' + environ['QUERY_STRING']
+        start_response('302 Found', [('Location', location), ('Content-Length', '0')])
+        return [b'']
+    query = parse_qs(environ.get('QUERY_STRING', ''), keep_blank_values=True)
+    status, content_type = '200 OK', 'text/html; charset=utf-8'
+    headers = [('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')]
+    try:
+        if path in ('', '/'):
+            body = (ROOT / 'templates' / 'index.html').read_bytes()
+        elif path == '/api/question':
+            content_type = 'application/json; charset=utf-8'
+            license_class = query.get('class', ['technician'])[0]
+            allow = query.get('allowfigs', ['true'])[0].lower()
+            if license_class not in CLASSES or allow not in ('true', 'false'):
+                raise ValueError('Invalid class or allowfigs parameter.')
+            body = json.dumps(choose_question(license_class, allow == 'true', query.get('previous', [None])[0])).encode()
+        elif path in ('/static/app.js', '/static/style.css'):
+            body = (ROOT / path.lstrip('/')).read_bytes()
+            content_type = 'text/javascript; charset=utf-8' if path.endswith('.js') else 'text/css; charset=utf-8'
+        elif path.startswith('/figures/'):
+            name = path.removeprefix('/figures/')
+            if Path(name).name != name or not re.fullmatch(r'[\w.-]+\.(?:png|jpe?g|gif|webp)', name, re.I):
+                raise FileNotFoundError
+            body = (FIGURES / name).read_bytes()
+            content_type = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+        else:
+            raise FileNotFoundError
+    except ValueError as exc:
+        status, content_type = '400 Bad Request', 'application/json; charset=utf-8'
+        body = json.dumps({'error': str(exc)}).encode()
+    except (FileNotFoundError, OSError, json.JSONDecodeError):
+        status, content_type = '404 Not Found', 'text/plain; charset=utf-8'
+        body = b'Resource unavailable.'
+    headers += [('Content-Type', content_type), ('Content-Length', str(len(body)))]
+    start_response(status, headers)
+    return [body]
+
+
+if __name__ == '__main__':
+    from wsgiref.simple_server import make_server
+    port = int(os.environ.get('PORT', '8000'))
+    with make_server('127.0.0.1', port, application) as server:
+        print(f'QOTD running at http://127.0.0.1:{port}/', flush=True)
+        server.serve_forever()

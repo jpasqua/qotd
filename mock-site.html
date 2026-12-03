@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QOTD Embed Test</title>
+<style>
+body { margin:0; font:16px/1.5 system-ui,sans-serif; background:#edf3f2; color:#263d42; }
+header { background:#174e59; color:white; padding:1rem 1.5rem; } header strong { font-size:1.3rem; }
+main { max-width:1100px; margin:2rem auto; padding:0 1rem; }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,560px); gap:2rem; }
+.widget { align-self:start; border:1px solid #b8cecb; border-radius:8px; overflow:hidden; background:white; }
+iframe { display:block; width:100%; height:350px; border:0; }
+@media (max-width:700px) { .layout { grid-template-columns:1fr; } iframe { height:400px; } }
+</style>
+</head>
+<body>
+<header><strong>Example Amateur Radio Site</strong></header>
+<main class="layout"><section><h1>Welcome</h1><p>This mock page shows how the question widget can appear alongside a site's own content.</p><p>Try answering a question, switching license classes, and selecting Refresh.</p></section>
+<aside class="widget"><iframe src="http://127.0.0.1:8000/" title="Ham Question of the Day"></iframe></aside></main>
+</body></html>

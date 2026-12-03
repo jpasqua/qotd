@@ -1,0 +1,73 @@
+# Ham Question of the Day
+
+A dependency-free Python WSGI application that serves an embeddable amateur radio practice question. Python 3.9 or newer is required, with IANA time zone data available (`America/Los_Angeles`). The standard library development server is for local testing only.
+
+## Run locally
+
+```sh
+cd apps/qotd
+python3 app.py
+```
+
+Open http://127.0.0.1:8000/. To use a different port, set `PORT` before starting. Run tests with `python3 -m unittest discover -s tests`.
+
+## Embed
+
+```html
+<iframe
+  src="https://kr4ml.net/qotd/"
+  title="Ham Question of the Day"
+  width="100%"
+  height="500"
+  style="border: 0;"
+></iframe>
+```
+
+Replace the URL with the actual deployment URL. The host page controls the iframe's width and height; longer questions may require scrolling. No host-side JavaScript is required.
+
+Optional query parameters:
+
+- `allowfigs=false` excludes questions requiring figures. The default, `allowfigs=true`, permits them when the matching image exists.
+- `background`, `text`, and `accent` set colors using six hexadecimal digits, without `#`. For example: `?background=ffffff&text=243746&accent=166d78`. Choose colors with adequate contrast, including accent text on the background and button text on the accent.
+
+Visitors get a randomly selected Technician question, can switch freely between classes while retaining their current questions and results, and can use the [Refresh] link to draw another question. Results and selections remain only while the frame is open. Reloading the page starts over. The answer is included in the question response; this is a practice widget, not a secure examination system.
+
+## Pools and figures
+
+Place pools in `data/`, named `technician_YYYY-MM-DD.json`, `general_YYYY-MM-DD.json`, or `extra_YYYY-MM-DD.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Optional `figure` names a file in `figures/`.
+
+Questions referencing a figure in their text or answers, or naming one in `figure`, are excluded if the image is missing. Figure files are looked up by their exact filename; for questions without an explicit `figure` field, a reference such as `Figure G7-1` maps to `G7-1.png` using the case in the question. Figures open in a new tab. Check all figure names and image rights before adding them.
+
+## Namecheap Shared Hosting deployment
+
+As with the ExamTools Results Processor, use cPanel's **Setup Python App** and Passenger, with the application root outside the domain's document root. The following example uses `kr4ml.net`, `/qotd`, and `~/python_apps/kr4ml-qotd`; substitute the actual settings as needed.
+
+1. In cPanel **Domains**, add the domain if needed without sharing the primary domain's document root. Point it to Namecheap Web Hosting DNS and wait for it to resolve. In cPanel **Terminal**, create the parent directory with `mkdir -p ~/python_apps`.
+2. Under **Software → Setup Python App**, create an application. Choose Python 3.13 when available (3.9 or newer is required), and configure:
+
+   | Setting | Example value |
+   | --- | --- |
+   | Application root | `python_apps/kr4ml-qotd` |
+   | Application URL domain | `kr4ml.net` |
+   | Application URL path | `/qotd` |
+   | Application startup file | `passenger_wsgi.py` |
+   | Application entry point | `application` |
+
+   Use the public domain, not cPanel's internal addon subdomain.
+3. Place the project files in the application root, including `data/`, `static/`, `templates/`, and any `figures/`. For a Git-based setup, first rename any cPanel-generated `passenger_wsgi.py` to avoid a conflict with this project's file, then initialize the repository and pull its actual default branch. The repository URL and branch for this app have yet to be established; do not substitute the ExamTools repository.
+4. No third-party dependencies or database are required. Use the activation command shown by Setup Python App and check `python --version` if verifying the selected environment. The host must provide IANA time zone data for `America/Los_Angeles`.
+5. Save the startup settings and click **Restart** in Setup Python App. Once the domain certificate is installed, test the public HTTPS URL and use cPanel's **Namecheap SSL** tool to enable an HTTPS redirect. Verify the widget inside an iframe too: web server headers must permit framing, without conflicting `X-Frame-Options` or CSP `frame-ancestors` restrictions.
+6. For a 500 error, reproduce it and check **Metrics → Errors** in cPanel for Passenger/Python messages.
+
+### Updating the app
+
+For a Git-based installation, in cPanel **Terminal** run the following from the application root, using the actual branch name:
+
+```bash
+cd ~/python_apps/kr4ml-qotd
+git pull origin main
+mkdir -p tmp
+touch tmp/restart.txt
+```
+
+The last command requests a Passenger restart on the next request. If files are uploaded instead, update the relevant files in the same application root and request the same restart. Test the public page and its embedded view after updating. If future versions introduce dependencies, install them in the application's cPanel virtual environment before restarting.
