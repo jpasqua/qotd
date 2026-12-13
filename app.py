@@ -11,51 +11,51 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
-FIGURES = ROOT / 'figures'
 CLASSES = ('technician', 'general', 'extra')
-POOL_NAME = re.compile(r'^(technician|general|extra)_(\d{4}-\d{2}-\d{2})\.json$')
-FIGURE_REF = re.compile(r'\bfig(?:ure)?\.?\s+([a-z]\d*-\d+)\b', re.I)
+POOL_DIRECTORY = re.compile(r'^(technician|general|extra)_(\d{4}-\d{2}-\d{2})$')
 
 
 def active_pool(license_class, today=None):
     today = today or dt.datetime.now(ZoneInfo('America/Los_Angeles')).date()
     candidates = []
-    for path in DATA.glob(f'{license_class}_*.json'):
-        match = POOL_NAME.fullmatch(path.name)
+    for directory in DATA.glob(f'{license_class}_*'):
+        match = POOL_DIRECTORY.fullmatch(directory.name)
         if not match:
             continue
         try:
             expires = dt.date.fromisoformat(match.group(2))
         except ValueError:
             continue
-        if expires >= today:
+        path = directory / f'{license_class}.json'
+        if expires >= today and path.is_file():
             candidates.append((expires, path))
     if not candidates:
         raise ValueError(f'No current {license_class} question pool is available.')
     return min(candidates)[1]
 
 
-def figure_for(question):
-    name = question.get('figure', '').strip()
-    match = FIGURE_REF.search(' '.join([question.get('question', ''), *question.get('answers', [])]))
-    if not name and not match:
+def figure_for(question, pool_directory):
+    name = question.get('figure', '')
+    if not isinstance(name, str) or not name:
         return False, None
-    if not name:
-        name = match.group(1) + '.png'
-    # Figure names are local filenames, never paths supplied by a question file.
+    # The pool's explicit figure field is authoritative. Figure names are local
+    # filenames, never paths supplied by a question file.
     if Path(name).name != name or not re.fullmatch(r'[\w.-]+\.(?:png|jpe?g|gif|webp)', name, re.I):
         return True, None
-    path = FIGURES / name
+    path = pool_directory / name
     return True, name if path.is_file() else None
 
 
-def choose_question(license_class, allow_figures=True, previous=None):
-    with active_pool(license_class).open(encoding='utf-8') as f:
+def choose_question(license_class, allow_figures=True, previous=None, figure_only=False):
+    pool_path = active_pool(license_class)
+    with pool_path.open(encoding='utf-8') as f:
         pool = json.load(f)
     eligible = []
     for q in pool:
-        requires_figure, figure = figure_for(q)
+        requires_figure, figure = figure_for(q, pool_path.parent)
         if requires_figure and (not allow_figures or not figure):
+            continue
+        if figure_only and not figure:
             continue
         if (not isinstance(q.get('id'), str) or not isinstance(q.get('question'), str)
                 or not isinstance(q.get('answers'), list) or len(q['answers']) != 4
@@ -88,17 +88,23 @@ def application(environ, start_response):
             content_type = 'application/json; charset=utf-8'
             license_class = query.get('class', ['technician'])[0]
             allow = query.get('allowfigs', ['true'])[0].lower()
-            if license_class not in CLASSES or allow not in ('true', 'false'):
-                raise ValueError('Invalid class or allowfigs parameter.')
-            body = json.dumps(choose_question(license_class, allow == 'true', query.get('previous', [None])[0])).encode()
+            figure_only = query.get('figureonly', ['false'])[0].lower()
+            if license_class not in CLASSES or allow not in ('true', 'false') or figure_only not in ('true', 'false'):
+                raise ValueError('Invalid class, allowfigs, or figureonly parameter.')
+            if figure_only == 'true' and allow == 'false':
+                raise ValueError('figureonly=true requires allowfigs=true.')
+            body = json.dumps(choose_question(license_class, allow == 'true', query.get('previous', [None])[0], figure_only == 'true')).encode()
         elif path in ('/static/app.js', '/static/style.css'):
             body = (ROOT / path.lstrip('/')).read_bytes()
             content_type = 'text/javascript; charset=utf-8' if path.endswith('.js') else 'text/css; charset=utf-8'
         elif path.startswith('/figures/'):
-            name = path.removeprefix('/figures/')
+            parts = path.split('/')
+            if len(parts) != 4 or parts[2] not in CLASSES:
+                raise FileNotFoundError
+            license_class, name = parts[2], parts[3]
             if Path(name).name != name or not re.fullmatch(r'[\w.-]+\.(?:png|jpe?g|gif|webp)', name, re.I):
                 raise FileNotFoundError
-            body = (FIGURES / name).read_bytes()
+            body = (active_pool(license_class).parent / name).read_bytes()
             content_type = mimetypes.guess_type(name)[0] or 'application/octet-stream'
         else:
             raise FileNotFoundError

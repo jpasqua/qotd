@@ -27,16 +27,17 @@ Replace the URL with the actual deployment URL. The host page controls the ifram
 
 Optional query parameters:
 
-- `allowfigs=false` excludes questions requiring figures. The default, `allowfigs=true`, permits them when the matching image exists.
+- `allowfigs=false` excludes questions requiring figures. By default, a figure-bearing question shows a **View figure** link that opens the image in a new tab or window.
+- `figureonly=true` forces a figure-bearing question when one is available. This is useful for testing, for example: `http://127.0.0.1:8000/?figureonly=true`.
 - `background`, `text`, and `accent` set colors using six hexadecimal digits, without `#`. For example: `?background=ffffff&text=243746&accent=166d78`. Choose colors with adequate contrast, including accent text on the background and button text on the accent.
 
 Visitors get a randomly selected Technician question, can switch freely between classes while retaining their current questions and results, and can use the [Refresh] link to draw another question. Results and selections remain only while the frame is open. Reloading the page starts over. The answer is included in the question response; this is a practice widget, not a secure examination system.
 
 ## Pools and figures
 
-Place pools in `data/`, named `technician_YYYY-MM-DD.json`, `general_YYYY-MM-DD.json`, or `extra_YYYY-MM-DD.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Optional `figure` names a file in `figures/`.
+Place pools in `data/` as a dated directory: `technician_YYYY-MM-DD/technician.json`, `general_YYYY-MM-DD/general.json`, or `extra_YYYY-MM-DD/extra.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Every question may include a `figure` string; an empty string means that the question has no figure.
 
-Questions referencing a figure in their text or answers, or naming one in `figure`, are excluded if the image is missing. Figure files are looked up by their exact filename; for questions without an explicit `figure` field, a reference such as `Figure G7-1` maps to `G7-1.png` using the case in the question. Figures open in a new tab. Check all figure names and image rights before adding them.
+Figure files live beside their pool JSON and are named by the corresponding non-empty `figure` value. A figure-bearing question displays a **View figure** link that opens the image in a new tab or window. When embedding QOTD in a sandboxed iframe, include `allow-popups` in its `sandbox` attribute or the link will be blocked.
 
 ## Namecheap Shared Hosting deployment
 

@@ -5,6 +5,7 @@
     if (value && /^[0-9a-f]{6}$/i.test(value)) document.documentElement.style.setProperty(property, `#${value}`);
   }
   const allowfigs = params.get('allowfigs')?.toLowerCase() === 'false' ? 'false' : 'true';
+  const figureonly = params.get('figureonly')?.toLowerCase() === 'true' ? 'true' : 'false';
   const states = {};
   let current = 'technician';
   let requestId = 0;
@@ -23,7 +24,7 @@
     if (!state?.question || state.loading) return;
     const q = state.question;
     if (q.figure) {
-      el('figure').href = `figures/${encodeURIComponent(q.figure)}`;
+      el('figure').href = `figures/${encodeURIComponent(current)}/${encodeURIComponent(q.figure)}`;
       el('figure-container').hidden = false;
     }
     q.answers.forEach((answer, i) => {
@@ -53,7 +54,7 @@
     const token = ++requestId;
     states[licenseClass] = { loading: true, token };
     if (current === licenseClass) render();
-    const query = new URLSearchParams({ class: licenseClass, allowfigs });
+    const query = new URLSearchParams({ class: licenseClass, allowfigs, figureonly });
     if (previous) query.set('previous', previous);
     try {
       const response = await fetch(`api/question?${query}`, { cache: 'no-store' });

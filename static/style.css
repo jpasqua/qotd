@@ -14,7 +14,7 @@ input { accent-color: var(--accent); }
 .answer input { flex: none; }
 .answer-correct span { color: #146129; }
 .answer-incorrect span { color: #a51b1b; }
-a { color: var(--accent); } .hint { font-size: .8rem; }
+a { color: var(--accent); } .hint { font-size: .8rem; font-weight: normal; }
 #result { margin: 10px 0 0; font-weight: 600; }
 #result.correct { color: #146129; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

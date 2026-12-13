@@ -15,19 +15,21 @@ class AppTests(unittest.TestCase):
     def test_pool_expiry_inclusive_and_rollover(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(app, 'DATA', Path(directory)):
             for date in ('2026-06-30', '2030-06-30'):
-                (Path(directory) / f'technician_{date}.json').write_text('[]')
-            self.assertEqual(app.active_pool('technician', dt.date(2026, 6, 30)).name, 'technician_2026-06-30.json')
-            self.assertEqual(app.active_pool('technician', dt.date(2026, 7, 1)).name, 'technician_2030-06-30.json')
+                pool_directory = Path(directory) / f'technician_{date}'
+                pool_directory.mkdir()
+                (pool_directory / 'technician.json').write_text('[]')
+            self.assertEqual(app.active_pool('technician', dt.date(2026, 6, 30)).parent.name, 'technician_2026-06-30')
+            self.assertEqual(app.active_pool('technician', dt.date(2026, 7, 1)).parent.name, 'technician_2030-06-30')
             with self.assertRaises(ValueError):
                 app.active_pool('technician', dt.date(2030, 7, 1))
 
-    def test_figure_detection_and_unavailable_exclusion(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(app, 'FIGURES', Path(directory)):
-            q = {'question': 'What is shown in figure G7-1?', 'answers': []}
-            self.assertEqual(app.figure_for(q), (True, None))
-            (Path(directory) / 'G7-1.png').write_bytes(b'image')
-            self.assertEqual(app.figure_for(q), (True, 'G7-1.png'))
-            self.assertEqual(app.figure_for({'question': 'Hello', 'answers': [], 'figure': '../secret.png'}), (True, None))
+    def test_explicit_figure_is_loaded_from_its_pool_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pool_directory = Path(directory)
+            (pool_directory / 'g7-1.png').write_bytes(b'image')
+            self.assertEqual(app.figure_for({'question': 'Figure G7-1', 'answers': [], 'figure': ''}, pool_directory), (False, None))
+            self.assertEqual(app.figure_for({'question': 'Hello', 'answers': [], 'figure': 'g7-1.png'}, pool_directory), (True, 'g7-1.png'))
+            self.assertEqual(app.figure_for({'question': 'Hello', 'answers': [], 'figure': '../secret.png'}, pool_directory), (True, None))
 
     def test_real_pools_and_api(self):
         for license_class in app.CLASSES:
@@ -39,10 +41,25 @@ class AppTests(unittest.TestCase):
         self.assertEqual(status[0], '200 OK')
         self.assertIn('correct', json.loads(body))
 
+    def test_figure_only_selects_a_question_with_a_figure(self):
+        question = app.choose_question('technician', figure_only=True)
+        self.assertIsNotNone(question['figure'])
+
     def test_mount_redirect_preserves_query(self):
         output = []
         app.application({'PATH_INFO': '', 'SCRIPT_NAME': '/qotd', 'QUERY_STRING': 'allowfigs=false'}, lambda s, h: output.append((s, dict(h))))
         self.assertEqual(output[0][1]['Location'], '/qotd/?allowfigs=false')
+
+    def test_figure_endpoint_uses_current_class_pool(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(app, 'DATA', Path(directory)):
+            pool_directory = Path(directory) / 'technician_2030-06-30'
+            pool_directory.mkdir()
+            (pool_directory / 'technician.json').write_text('[]')
+            (pool_directory / 't-1.png').write_bytes(b'image')
+            status = []
+            body = b''.join(app.application({'PATH_INFO': '/figures/technician/t-1.png', 'QUERY_STRING': ''}, lambda s, h: status.append(s)))
+            self.assertEqual(status[0], '200 OK')
+            self.assertEqual(body, b'image')
 
 
 if __name__ == '__main__':
