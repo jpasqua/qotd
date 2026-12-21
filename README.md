@@ -41,7 +41,7 @@ Figure files live beside their pool JSON and are named by the corresponding non-
 
 ## Namecheap Shared Hosting deployment
 
-As with the ExamTools Results Processor, use cPanel's **Setup Python App** and Passenger, with the application root outside the domain's document root. The following example uses `kr4ml.net`, `/qotd`, and `~/python_apps/kr4ml-qotd`; substitute the actual settings as needed.
+As with the ExamTools Results Processor, use cPanel's **Setup Python App** and Passenger, with the application root outside the domain's document root. The following example uses `kr4ml.net`, `/qotd`, and `~/python_apps/kr4ml/qotd`; substitute the actual settings as needed.
 
 1. In cPanel **Domains**, add the domain if needed without sharing the primary domain's document root. Point it to Namecheap Web Hosting DNS and wait for it to resolve.
 2. In cPanel **Terminal**, clone the public repository outside the document root:
@@ -49,15 +49,15 @@ As with the ExamTools Results Processor, use cPanel's **Setup Python App** and P
    ```sh
    mkdir -p ~/python_apps
    cd ~/python_apps
-   git clone https://github.com/jpasqua/qotd.git kr4ml-qotd
+   git clone https://github.com/jpasqua/qotd.git kr4ml/qotd
    ```
 
-   This creates `~/python_apps/kr4ml-qotd`. If that directory already exists and is not empty, do not overwrite it; preserve its contents and reconcile them before cloning.
+   This creates `~/python_apps/kr4ml/qotd`. If that directory already exists and is not empty, do not overwrite it; preserve its contents and reconcile them before cloning.
 3. Under **Software → Setup Python App**, create an application. Choose Python 3.13 when available (3.9 or newer is required), and configure:
 
    | Setting | Example value |
    | --- | --- |
-   | Application root | `python_apps/kr4ml-qotd` |
+   | Application root | `python_apps/kr4ml/qotd` |
    | Application URL domain | `kr4ml.net` |
    | Application URL path | `/qotd` |
    | Application startup file | `passenger_wsgi.py` |
@@ -66,7 +66,7 @@ As with the ExamTools Results Processor, use cPanel's **Setup Python App** and P
    Use the public domain, not cPanel's internal addon subdomain.
    Confirm that the repository's `passenger_wsgi.py` remains in the application root; preserve any cPanel-generated file separately if cPanel creates one.
 4. No third-party dependencies or database are required. Use the activation command shown by Setup Python App. it will be of the form:
-`source /home/BASE_DOMAIN_ID/virtualenv/python_apps/kr4ml-qotd/3.13/bin/activate && cd /home/surfnygb/python_apps/kr4ml-qotd`
+`source /home/BASE_DOMAIN_ID/virtualenv/python_apps/kr4ml/qotd/3.13/bin/activate && cd /home/surfnygb/python_apps/kr4ml/qotd`
 5. Check `python --version` if verifying the selected environment. The host must provide IANA time zone data for `America/Los_Angeles`.
 6. Save the startup settings and click **Restart** in Setup Python App. Once the domain certificate is installed, test the public HTTPS URL and use cPanel's **Namecheap SSL** tool to enable an HTTPS redirect. Verify the widget inside an iframe too: web server headers must permit framing, without conflicting `X-Frame-Options` or CSP `frame-ancestors` restrictions.
 7. For a 500 error, reproduce it and check **Metrics → Errors** in cPanel for Passenger/Python messages.
@@ -76,7 +76,7 @@ As with the ExamTools Results Processor, use cPanel's **Setup Python App** and P
 For a Git-based installation, in cPanel **Terminal** run the following from the application root, using the actual branch name:
 
 ```bash
-cd ~/python_apps/kr4ml-qotd
+cd ~/python_apps/kr4ml/qotd
 git pull origin main
 mkdir -p tmp
 touch tmp/restart.txt
