@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ham Question of the Day Embed Examples</title>
+  <style>
+    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #edf3f2; color: #263d42; }
+    header { background: #174e59; color: white; padding: 1rem 1.5rem; }
+    header strong { font-size: 1.3rem; }
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: .3rem; }
+    .examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+    .example { align-self: start; background: white; border: 1px solid #b8cecb; border-radius: 8px; overflow: hidden; }
+    .description { padding: 1rem 1.25rem; }
+    .description h2 { font-size: 1.15rem; margin: 0 0 .3rem; }
+    .description p { margin: .3rem 0; }
+    iframe { display: block; width: 100%; height: 500px; border: 0; border-top: 1px solid #dce8e6; }
+    details { border-top: 1px solid #dce8e6; padding: .75rem 1.25rem; }
+    summary { cursor: pointer; font-weight: 600; }
+    pre { overflow-x: auto; padding: .75rem; background: #f1f6f5; font-size: .8rem; }
+    code { overflow-wrap: anywhere; }
+    @media (max-width: 750px) { .examples { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header><strong>Embedding the Ham Question of the Day widget</strong></header>
+  <main>
+    <h1>Ham Question of the Day</h1>
+    <p>These live examples show a few ways to embed the widget at <code>https://kr4ml.net/qotd/</code>. Choose an answer, switch license classes, or use <strong>[Refresh]</strong> to draw another question.</p>
+    <div class="examples">
+      <section class="example">
+        <div class="description"><h2>Default widget</h2><p>Starts with a Technician question and lets visitors switch classes.</p></div>
+        <iframe src="https://kr4ml.net/qotd/" title="Default Ham Question of the Day"></iframe>
+        <details><summary>Embed code</summary><pre><code>&lt;iframe src="https://kr4ml.net/qotd/"
+  title="Ham Question of the Day" width="100%" height="500"
+  style="border: 0;"&gt;&lt;/iframe&gt;</code></pre></details>
+      </section>
+      <section class="example">
+        <div class="description"><h2>Exclude figures</h2><p>Shows only questions that do not require a figure.</p></div>
+        <iframe src="https://kr4ml.net/qotd/?allowfigs=false" title="Ham Question of the Day without figures"></iframe>
+        <details><summary>Embed code</summary><pre><code>&lt;iframe src="https://kr4ml.net/qotd/?allowfigs=false"
+  title="Ham Question of the Day" width="100%" height="500"
+  style="border: 0;"&gt;&lt;/iframe&gt;</code></pre></details>
+      </section>
+      <section class="example">
+        <div class="description"><h2>Custom colors</h2><p>Match the widget to a site's background, text, and accent colors.</p></div>
+        <iframe src="https://kr4ml.net/qotd/?background=faf4e8&amp;text=332d25&amp;accent=87421f" title="Ham Question of the Day with custom colors"></iframe>
+        <details><summary>Embed code</summary><pre><code>&lt;iframe src="https://kr4ml.net/qotd/?background=faf4e8&amp;amp;text=332d25&amp;amp;accent=87421f"
+  title="Ham Question of the Day" width="100%" height="500"
+  style="border: 0;"&gt;&lt;/iframe&gt;</code></pre><p>Use six-digit hex colors without the # and choose colors with adequate contrast.</p></details>
+      </section>
+    </div>
+    <p>Adjust the iframe height for your site; longer questions may need scrolling. No host-side JavaScript is required.</p>
+  </main>
+</body>
+</html>
