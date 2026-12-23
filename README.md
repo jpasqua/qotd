@@ -45,6 +45,14 @@ For example:
 
 For a summary, run `python3 scripts/report_stats.py stats` or pass the configured statistics directory instead. Success rate is correct answers divided by answers submitted. Logs created under the former default `var/` remain there and can be reported separately or moved into `stats/` when the application is stopped.
 
+To export individual answers for Excel, run:
+
+```sh
+python3 scripts/report_stats.py stats --csv > answers.csv
+```
+
+Open `answers.csv` in Excel. The export includes UTC time, class, question ID, correctness, and figure presence. Substitute the configured statistics directory if different; malformed records are skipped with a warning. The redirection replaces an existing `answers.csv`.
+
 ## Pools and figures
 
 Place pools in `data/` as a dated directory: `technician_YYYY-MM-DD/technician.json`, `general_YYYY-MM-DD/general.json`, or `extra_YYYY-MM-DD/extra.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Every question may include a `figure` string; an empty string means that the question has no figure.
