@@ -12,6 +12,20 @@ import app
 
 
 class AppTests(unittest.TestCase):
+    def test_answer_logging_and_validation(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict('os.environ', {'QOTD_STATS_DIR': directory}):
+            payload = json.dumps({'c': 'general', 'q': 'G1A01', 'ok': True, 'fig': False}).encode()
+            environ = {'PATH_INFO': '/api/answer', 'REQUEST_METHOD': 'POST', 'CONTENT_LENGTH': str(len(payload)), 'wsgi.input': io.BytesIO(payload)}
+            status = []
+            app.application(environ, lambda s, h: status.append(s))
+            self.assertEqual(status[0], '200 OK')
+            record = json.loads(next(Path(directory).glob('*.jsonl')).read_text())
+            self.assertEqual((record['c'], record['q'], record['ok'], record['fig']), ('G', 'G1A01', True, False))
+            environ['wsgi.input'] = io.BytesIO(b'{}')
+            environ['CONTENT_LENGTH'] = '2'
+            app.application(environ, lambda s, h: status.append(s))
+            self.assertEqual(status[-1], '400 Bad Request')
+
     def test_pool_expiry_inclusive_and_rollover(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(app, 'DATA', Path(directory)):
             for date in ('2026-06-30', '2030-06-30'):

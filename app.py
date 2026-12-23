@@ -1,5 +1,6 @@
 """Embeddable amateur radio questions, implemented as a dependency-free WSGI app."""
 import datetime as dt
+import fcntl
 import json
 import mimetypes
 import os
@@ -13,6 +14,30 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
 CLASSES = ('technician', 'general', 'extra')
 POOL_DIRECTORY = re.compile(r'^(technician|general|extra)_(\d{4}-\d{2}-\d{2})$')
+
+
+def record_answer(environ):
+    try:
+        length = int(environ.get('CONTENT_LENGTH', '0'))
+        if not 0 < length <= 1024:
+            raise ValueError('Invalid answer.')
+        answer = json.loads(environ['wsgi.input'].read(length))
+        if (not isinstance(answer, dict) or answer.get('c') not in CLASSES
+                or not isinstance(answer.get('q'), str)
+                or not re.fullmatch(r'[A-Za-z0-9]{1,20}', answer['q'])
+                or type(answer.get('ok')) is not bool or type(answer.get('fig')) is not bool):
+            raise ValueError('Invalid answer.')
+        now = dt.datetime.now(dt.timezone.utc)
+        event = {'v': 1, 'at': now.isoformat(timespec='seconds'), 'c': {'technician': 'T', 'general': 'G', 'extra': 'E'}[answer['c']], **{k: answer[k] for k in ('q', 'ok', 'fig')}}
+        directory = Path(os.environ.get('QOTD_STATS_DIR', str(ROOT / 'stats')))
+        directory.mkdir(parents=True, exist_ok=True)
+        with (directory / f"answers-{now:%Y-%m}.jsonl").open('a', encoding='utf-8') as log:
+            fcntl.flock(log, fcntl.LOCK_EX)
+            log.write(json.dumps(event, separators=(',', ':')) + '\n')
+            log.flush()
+            fcntl.flock(log, fcntl.LOCK_UN)
+    except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError):
+        raise ValueError('Invalid answer.')
 
 
 def active_pool(license_class, today=None):
@@ -82,7 +107,13 @@ def application(environ, start_response):
     status, content_type = '200 OK', 'text/html; charset=utf-8'
     headers = [('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff')]
     try:
-        if path in ('', '/'):
+        if path == '/api/answer':
+            if environ.get('REQUEST_METHOD') != 'POST':
+                raise ValueError('POST required.')
+            record_answer(environ)
+            content_type = 'application/json; charset=utf-8'
+            body = b'{}'
+        elif path in ('', '/'):
             body = (ROOT / 'templates' / 'index.html').read_bytes()
         elif path == '/api/question':
             content_type = 'application/json; charset=utf-8'

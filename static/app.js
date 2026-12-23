@@ -36,7 +36,12 @@
       input.type = 'radio'; input.name = 'answer'; input.value = i;
       input.checked = state.selected === i;
       input.disabled = state.answered;
-      input.addEventListener('change', () => { state.selected = i; state.answered = true; render(); });
+      input.addEventListener('change', () => {
+        state.selected = i; state.answered = true; render();
+        fetch('api/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ c: current, q: q.id, ok: i === q.correct, fig: Boolean(q.figure) }),
+          keepalive: true }).catch(() => {});
+      });
       const text = document.createElement('span');
       const prefix = document.createElement('strong');
       prefix.textContent = `${String.fromCharCode(65 + i)}.`;

@@ -33,6 +33,18 @@ Optional query parameters:
 
 Visitors get a randomly selected Technician question, can switch freely between classes while retaining their current questions and results, and can use the [Refresh] link to draw another question. Results and selections remain only while the frame is open. Reloading the page starts over. The answer is included in the question response; this is a practice widget, not a secure examination system.
 
+## Answer statistics
+
+Each answer selection is recorded as one compact JSON line in `stats/answers-YYYY-MM.jsonl` (UTC). Set `QOTD_STATS_DIR` to a writable directory outside the checkout to choose another location; keep it outside the web document root. The application process must be able to create and write there. Records contain version `v`, UTC time `at`, license class `c` (`T`, `G`, or `E`), question ID `q`, correctness `ok`, and figure presence `fig`. No visitor identifiers are recorded. Question views are not recorded. These client-reported events can be missed or fabricated and are intended only as approximate practice statistics. A logging failure does not prevent answering.
+
+For example:
+
+```json
+{"v":1,"at":"2026-12-23T18:42:21+00:00","c":"T","q":"T1A01","ok":true,"fig":false}
+```
+
+For a summary, run `python3 scripts/report_stats.py stats` or pass the configured statistics directory instead. Success rate is correct answers divided by answers submitted. Logs created under the former default `var/` remain there and can be reported separately or moved into `stats/` when the application is stopped.
+
 ## Pools and figures
 
 Place pools in `data/` as a dated directory: `technician_YYYY-MM-DD/technician.json`, `general_YYYY-MM-DD/general.json`, or `extra_YYYY-MM-DD/extra.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Every question may include a `figure` string; an empty string means that the question has no figure.
