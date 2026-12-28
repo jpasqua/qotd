@@ -10,6 +10,8 @@ import secrets
 from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 
+import stats_dashboard
+
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
 CLASSES = ('technician', 'general', 'extra')
@@ -114,7 +116,12 @@ def application(environ, start_response):
             content_type = 'application/json; charset=utf-8'
             body = b'{}'
         elif path in ('', '/'):
-            body = (ROOT / 'templates' / 'index.html').read_bytes()
+            if query.get('view', [''])[0] == 'stats':
+                directory = Path(os.environ.get('QOTD_STATS_DIR', str(ROOT / 'stats')))
+                body = stats_dashboard.render(directory, query.get('period', ['all'])[0],
+                                              section=query.get('section', [None])[0])
+            else:
+                body = (ROOT / 'templates' / 'index.html').read_bytes()
         elif path == '/api/question':
             content_type = 'application/json; charset=utf-8'
             license_class = query.get('class', ['technician'])[0]
