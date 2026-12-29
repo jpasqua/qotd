@@ -55,6 +55,39 @@ python3 scripts/report_stats.py stats --csv > answers.csv
 
 Open `answers.csv` in Excel. The export includes UTC time, class, question ID, correctness, and figure presence. Substitute the configured statistics directory if different; malformed records are skipped with a warning. The redirection replaces an existing `answers.csv`.
 
+## Reducing historical statistics
+
+Reduction is an optional, explicit maintenance operation. Stop the app and any reporting or reduction processes before running it. It incorporates a monthly file only when the whole UTC month is older than the last 30 UTC calendar days, including today. All individual log files retain their original names and contents. For example, on January 31, December is eligible, but January stays unreduced even though January 1 is outside the protected window.
+
+The fixed-name `summary.json` stores daily counts by class and question ID, including attempts and correct answers, plus the exact filenames already incorporated. The dashboard and text and aggregate CSV reports combine that summary with unincorporated logs; a newly discovered older monthly file is incorporated on the next run. The summary does not track figure presence. Do not edit incorporated logs or reuse their names: changes to them are not detected. A shared `.stats.lock` coordinates operations, but stopping the app and other processes remains required for reduction.
+
+Back up the complete statistics directory before reduction or manual archiving. Substitute the configured `QOTD_STATS_DIR` for `stats` when applicable:
+
+```sh
+python3 scripts/reduce_stats.py stats
+python3 scripts/report_stats.py stats --aggregate-csv > answer-totals.csv
+```
+
+Reduction validates all eligible logs before updating the summary; an invalid record or a timestamp outside its filename's UTC month stops the operation without changing the summary. The command flushes a temporary summary and atomically replaces `summary.json`. If interrupted, rerun it: the old or new summary's file list prevents double-counting. An unreadable or unsupported summary stops reports and reduction with an error. Aggregate CSV contains UTC date, class, question ID, attempts, and correct answers.
+
+You may manually move incorporated monthly logs to an archive outside the statistics directory to save local space; check the `files` list in `summary.json` first. Keep the archive and summary backed up together. The dashboard and aggregate reports continue to include archived months. Individual-event CSV (`--csv`) requires every incorporated monthly log to be present and fails with the missing filenames if any have been archived; restore those logs to the statistics directory to export the full history. The CSV retains figure presence. Moving an unincorporated log removes its events from reports, so do not archive it before reduction.
+
+For recovery, stop the app and maintenance processes, preserve the damaged directory, and restore a consistent backup of the summary and logs. A backup predating later events cannot recover them by itself. Restart the app and check reports before reducing again. CSV redirection replaces an existing output file.
+
+### Synthetic test data
+
+Create a separate test directory that does not already exist. The generator writes five synthetic events across old and recent UTC dates; it never writes to the app's real statistics directory unless explicitly directed there.
+
+```sh
+python3 scripts/create_test_stats.py /tmp/qotd-test-stats
+python3 scripts/report_stats.py /tmp/qotd-test-stats
+python3 scripts/reduce_stats.py /tmp/qotd-test-stats
+python3 scripts/report_stats.py /tmp/qotd-test-stats --csv
+QOTD_STATS_DIR=/tmp/qotd-test-stats PORT=8002 python3 app.py
+```
+
+Open `http://127.0.0.1:8002/?view=stats` to inspect the dashboard. Repeat the reduction to verify that no files are incorporated twice. Choose a new directory name for each fresh dataset; the generator refuses to overwrite an existing directory.
+
 ## Pools and figures
 
 Place pools in `data/` as a dated directory: `technician_YYYY-MM-DD/technician.json`, `general_YYYY-MM-DD/general.json`, or `extra_YYYY-MM-DD/extra.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Every question may include a `figure` string; an empty string means that the question has no figure.

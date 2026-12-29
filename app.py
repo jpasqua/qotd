@@ -1,6 +1,5 @@
 """Embeddable amateur radio questions, implemented as a dependency-free WSGI app."""
 import datetime as dt
-import fcntl
 import json
 import mimetypes
 import os
@@ -11,6 +10,7 @@ from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 
 import stats_dashboard
+from scripts import stats_store
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
@@ -32,12 +32,7 @@ def record_answer(environ):
         now = dt.datetime.now(dt.timezone.utc)
         event = {'v': 1, 'at': now.isoformat(timespec='seconds'), 'c': {'technician': 'T', 'general': 'G', 'extra': 'E'}[answer['c']], **{k: answer[k] for k in ('q', 'ok', 'fig')}}
         directory = Path(os.environ.get('QOTD_STATS_DIR', str(ROOT / 'stats')))
-        directory.mkdir(parents=True, exist_ok=True)
-        with (directory / f"answers-{now:%Y-%m}.jsonl").open('a', encoding='utf-8') as log:
-            fcntl.flock(log, fcntl.LOCK_EX)
-            log.write(json.dumps(event, separators=(',', ':')) + '\n')
-            log.flush()
-            fcntl.flock(log, fcntl.LOCK_UN)
+        stats_store.append(directory, event)
     except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError):
         raise ValueError('Invalid answer.')
 

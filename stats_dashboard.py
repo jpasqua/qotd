@@ -3,7 +3,7 @@ from collections import defaultdict
 import datetime as dt
 from html import escape
 
-from scripts.report_stats import events
+from scripts.stats_store import snapshot
 
 CLASS_NAMES = {'T': 'Technician', 'G': 'General', 'E': 'Extra'}
 
@@ -18,13 +18,12 @@ def render(directory, period='all', now=None, section=None):
     days = defaultdict(lambda: [0, 0])
     classes = defaultdict(lambda: [0, 0])
     questions = defaultdict(lambda: [0, 0])
-    for timestamp, license_class, question, correct, _ in events(directory):
-        parsed = dt.datetime.fromisoformat(timestamp)
-        day = (parsed.astimezone(dt.timezone.utc) if parsed.tzinfo else parsed).date()
-        if period == '30' and not first <= day <= today:
+    for (day, license_class, question), (attempts, correct) in snapshot(directory).items():
+        date = dt.date.fromisoformat(day)
+        if period == '30' and not first <= date <= today:
             continue
-        for counts in (days[day.isoformat()], classes[license_class], questions[(license_class, question)]):
-            counts[0] += 1
+        for counts in (days[day], classes[license_class], questions[(license_class, question)]):
+            counts[0] += attempts
             counts[1] += correct
 
     def results(counts):

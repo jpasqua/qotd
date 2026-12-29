@@ -10,4 +10,4 @@ test:
 	python3 -m unittest discover -s tests -v
 
 check:
-	python3 -m py_compile app.py stats_dashboard.py
+	python3 -m py_compile app.py stats_dashboard.py scripts/stats_store.py scripts/report_stats.py scripts/reduce_stats.py scripts/create_test_stats.py
