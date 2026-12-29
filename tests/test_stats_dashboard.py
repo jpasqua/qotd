@@ -40,6 +40,24 @@ class DashboardTests(unittest.TestCase):
             self.assertIn('0.0%', questions)
             self.assertIn('<strong>4</strong> attempts', stats_dashboard.render(directory, now=now).decode())
 
+    def test_daily_chart_scales_and_labels_class_segments(self):
+        counts = {('2026-12-28', 'T', 'T1A01'): [2, 1],
+                  ('2026-12-28', 'G', 'G1A01'): [1, 1],
+                  ('2026-12-28', 'E', 'E1A01'): [1, 0],
+                  ('2026-12-27', 'E', 'E1A01'): [2, 1]}
+        with patch('stats_dashboard.snapshot', return_value=counts):
+            page = stats_dashboard.render('unused').decode()
+        self.assertIn('Technician: 2, General: 1, Extra: 1', page)
+        self.assertIn('class="segment class-T" style="width:50.0000%"', page)
+        self.assertIn('class="segment class-G" style="width:25.0000%"', page)
+        self.assertIn('class="segment class-E" style="width:25.0000%"', page)
+        self.assertIn('Technician: 0, General: 0, Extra: 2', page)
+        self.assertIn('class="segment class-E" style="width:50.0000%"', page)
+        self.assertIn('aria-label="Class colors"', page)
+        self.assertIn('Technician: 33.3%', page)
+        self.assertIn('General: 16.7%', page)
+        self.assertIn('Extra: 50.0%', page)
+
     def test_routing_empty_data_and_invalid_parameters(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'QOTD_STATS_DIR': directory}):
             def request(query):
@@ -49,6 +67,7 @@ class DashboardTests(unittest.TestCase):
             status, body = request('view=stats')
             self.assertEqual(status, '200 OK')
             self.assertIn('No answers in this period.', body)
+            self.assertNotIn('Share of attempts', body)
             self.assertIn('By question', body)
             status, body = request('view=stats&section=questions')
             self.assertEqual(status, '200 OK')
