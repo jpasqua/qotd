@@ -43,7 +43,7 @@ For example:
 {"v":1,"at":"2026-12-23T18:42:21+00:00","c":"T","q":"T1A01","ok":true,"fig":false}
 ```
 
-A public, unlinked dashboard is available at `?view=stats` on the application URL (for example, `https://kr4ml.net/qotd/?view=stats`). Anyone who knows the URL can view it. It shows all history or the last 30 UTC calendar days including today, with answer attempts, correct answers, and success rates by day and class. Expand By question to load totals by class and question ID. It does not show question text or expose raw logs.
+A public, unlinked dashboard is available at `?view=stats` on the application URL (for example, `https://kr4ml.net/qotd/?view=stats`). Anyone who knows the URL can view it. It shows all history or the last 30 UTC calendar days including today, with answer attempts, correct answers, and success rates by day and class. The By day chart stacks each day’s attempts by license class, with bar lengths proportional to the busiest day. The By class section also shows a stacked bar and percentages for each class’s share of attempts in the selected period. Expand By question to load totals by class and question ID. It does not show question text or expose raw logs.
 
 For a summary, run `python3 scripts/report_stats.py stats` or pass the configured statistics directory instead. Success rate is correct answers divided by answers submitted. Logs created under the former default `var/` remain there and can be reported separately or moved into `stats/` when the application is stopped.
 
