@@ -12,6 +12,12 @@ from zoneinfo import ZoneInfo
 import stats_dashboard
 from scripts import stats_store
 
+# Authentication failures must not prevent the public app from loading.
+try:
+    import dashboard_auth_v1 as dashboard_auth
+except Exception:
+    dashboard_auth = None
+
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / 'data'
 CLASSES = ('technician', 'general', 'extra')
@@ -92,6 +98,22 @@ def choose_question(license_class, allow_figures=True, previous=None, figure_onl
     return {k: q[k] for k in ('id', 'question', 'answers', 'correct')} | {'figure': figure}
 
 
+def dashboard_authorization(environ):
+    unavailable = ('503 Service Unavailable', [('Cache-Control', 'no-store')],
+                   b'Dashboard authentication is unavailable.\n')
+    try:
+        if dashboard_auth is None:
+            return unavailable
+        password_file = os.environ.get('DASHBOARD_PASSWORD_FILE')
+        if password_file is None:
+            password_file = str(Path.home() / '.dashboard_password')
+        elif not password_file or not Path(password_file).is_absolute():
+            return unavailable
+        return dashboard_auth.check(environ, password_file)
+    except Exception:
+        return unavailable
+
+
 def application(environ, start_response):
     path = environ.get('PATH_INFO', '/')
     if path == '' and environ.get('SCRIPT_NAME'):
@@ -112,6 +134,15 @@ def application(environ, start_response):
             body = b'{}'
         elif path in ('', '/'):
             if query.get('view', [''])[0] == 'stats':
+                denial = dashboard_authorization(environ)
+                if denial is not None:
+                    denial_status, denial_headers, denial_body = denial
+                    start_response(denial_status, denial_headers + [
+                        ('Content-Type', 'text/plain; charset=utf-8'),
+                        ('Content-Length', str(len(denial_body))),
+                        ('X-Content-Type-Options', 'nosniff'),
+                    ])
+                    return [denial_body]
                 directory = Path(os.environ.get('QOTD_STATS_DIR', str(ROOT / 'stats')))
                 body = stats_dashboard.render(directory, query.get('period', ['all'])[0],
                                               section=query.get('section', [None])[0])

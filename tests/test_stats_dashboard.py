@@ -59,7 +59,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('Extra: 50.0%', page)
 
     def test_routing_empty_data_and_invalid_parameters(self):
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'QOTD_STATS_DIR': directory}):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'QOTD_STATS_DIR': directory}), patch.object(app, 'dashboard_authorization', return_value=None):
             def request(query):
                 status = []
                 body = b''.join(app.application({'PATH_INFO': '/', 'QUERY_STRING': query}, lambda s, h: status.append(s)))
