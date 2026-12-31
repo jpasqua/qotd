@@ -75,6 +75,13 @@ class AppTests(unittest.TestCase):
             self.assertEqual(status[0], '200 OK')
             self.assertEqual(body, b'image')
 
+    def test_figure_viewer_assets_are_served(self):
+        for path in ('/figure-view', '/static/figure-view.js'):
+            status = []
+            body = b''.join(app.application({'PATH_INFO': path, 'QUERY_STRING': ''}, lambda s, h: status.append(s)))
+            self.assertEqual(status[0], '200 OK')
+            self.assertTrue(body)
+
 
 if __name__ == '__main__':
     unittest.main()

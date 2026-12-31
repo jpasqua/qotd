@@ -78,6 +78,21 @@
     if (!states[current]) loadQuestion(current); else render();
   }));
   answerForm.addEventListener('submit', event => event.preventDefault());
+  el('figure').addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const question = states[current]?.question;
+    if (!question?.figure) return;
+    const viewer = new URL('figure-view', location.href);
+    viewer.searchParams.set('class', current);
+    viewer.searchParams.set('figure', question.figure);
+    const width = Math.min(1000, Math.max(200, Math.floor((screen.availWidth || 2000) / 2)));
+    const height = Math.min(800, Math.max(200, Math.floor((screen.availHeight || 1600) / 2)));
+    const popup = window.open(viewer.href, '_blank', `popup,width=${width},height=${height}`);
+    if (popup) {
+      popup.opener = null;
+      event.preventDefault();
+    }
+  });
   el('refresh').addEventListener('click', event => { event.preventDefault(); loadQuestion(current); });
   loadQuestion(current);
 })();

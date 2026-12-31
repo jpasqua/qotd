@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ham Question of the Day — Figure</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #f3f5f6; color: #243746; font: 15px/1.4 system-ui, sans-serif; }
+    .figure-container { position: relative; width: fit-content; max-width: 100%; margin: auto; }
+    img { display: block; max-width: 100%; max-height: calc(100vh - 32px); width: auto; height: auto; }
+    #full-size { position: absolute; right: 8px; bottom: 8px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #66777b; border-radius: 50%; background: white; color: #243746; }
+    #full-size:focus-visible { outline: 3px solid #166d78; outline-offset: 2px; }
+    #full-size svg { width: 21px; height: 21px; }
+  </style>
+  <script src="static/figure-view.js" defer></script>
+</head>
+<body>
+  <div id="figure-container" class="figure-container" hidden>
+    <img id="figure" alt="Exam question figure">
+    <a id="full-size" target="_blank" rel="noopener noreferrer" aria-label="Open full-size figure" title="Open full-size figure"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="M14.5 14.5 21 21 M10 7v6 M7 10h6"></path></svg></a>
+  </div>
+  <p id="error" hidden>Figure unavailable.</p>
+</body>
+</html>

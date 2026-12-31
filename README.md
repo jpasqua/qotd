@@ -27,7 +27,7 @@ Replace the URL with the actual deployment URL. The host page controls the ifram
 
 Optional query parameters:
 
-- `allowfigs=false` excludes questions requiring figures. By default, a figure-bearing question shows a **View figure** link that opens the image in a new tab or window.
+- `allowfigs=false` excludes questions requiring figures. By default, a figure-bearing question shows a **View figure** link that requests a separate window.
 - `figureonly=true` forces a figure-bearing question when one is available. This is useful for testing, for example: `http://127.0.0.1:8000/?figureonly=true`.
 - `background`, `text`, and `accent` set colors using six hexadecimal digits, without `#`. For example: `?background=ffffff&text=243746&accent=166d78`. Choose colors with adequate contrast, including accent text on the background and button text on the accent.
 
@@ -61,7 +61,7 @@ The dashboard requires HTTP Basic authentication for every period and on-demand 
 
 **Use HTTPS for the dashboard.** Basic authentication sends credentials on every request. Configure a valid TLS certificate and an HTTP-to-HTTPS redirect at the web server, and prevent public access to the backend. The app does not enforce HTTPS or rate-limit authentication. Never enter the password over public HTTP. Do not log or share credentials, password hashes, or Authorization headers.
 
-The app reads `.dashboard_password` in the **application process's home directory** by default—the same default as the results processor. Before creating a hash, check whether that shared file already exists and whether the app process can read it. If it is already in use, **reuse it as-is**: do not run the creation command against it unless you intend to rotate the password for every app using it. No password file needs to be copied into this repository.
+The app reads `.dashboard_password` in the **application process's home directory** by default—the same default as related apps. Before creating a hash, check whether that shared file already exists and whether the app process can read it. If it is already in use, **reuse it as-is**: do not run the creation command against it unless you intend to rotate the password for every app using it. No password file should to be copied into this repository.
 
 If there is no shared file, create one outside the repository and web document root, using a long unique password:
 
@@ -132,7 +132,7 @@ The dashboard requires a password; use the local HTTPS test above with `QOTD_STA
 
 Place pools in `data/` as a dated directory: `technician_YYYY-MM-DD/technician.json`, `general_YYYY-MM-DD/general.json`, or `extra_YYYY-MM-DD/extra.json`. The date is the **inclusive last day** of applicability, in Pacific time. For each class, the earliest unexpired pool is used; install the next pool before the current pool expires. The app reports an error for a class with no unexpired pool. Each JSON file is an array of objects with `id`, `question`, `answers` (four strings), and `correct` (zero-based index). Every question may include a `figure` string; an empty string means that the question has no figure.
 
-Figure files live beside their pool JSON and are named by the corresponding non-empty `figure` value. A figure-bearing question displays a **View figure** link that opens the image in a new tab or window. When embedding QOTD in a sandboxed iframe, include `allow-popups` in its `sandbox` attribute or the link will be blocked.
+Figure files live beside their pool JSON and are named by the corresponding non-empty `figure` value. The **View figure** link requests a separate viewer window; its magnifying glass opens the original full-size image. The browser may open a tab instead; if the popup is blocked, the link attempts to open the original image directly. When embedding QOTD in a sandboxed iframe, include `allow-popups` in its `sandbox` attribute; the viewer script also needs `allow-scripts` in the inherited sandbox or `allow-popups-to-escape-sandbox`.
 
 ## Namecheap Shared Hosting deployment
 

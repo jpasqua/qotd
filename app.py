@@ -158,7 +158,9 @@ def application(environ, start_response):
             if figure_only == 'true' and allow == 'false':
                 raise ValueError('figureonly=true requires allowfigs=true.')
             body = json.dumps(choose_question(license_class, allow == 'true', query.get('previous', [None])[0], figure_only == 'true')).encode()
-        elif path in ('/static/app.js', '/static/style.css'):
+        elif path == '/figure-view':
+            body = (ROOT / 'templates' / 'figure-view.html').read_bytes()
+        elif path in ('/static/app.js', '/static/style.css', '/static/figure-view.js'):
             body = (ROOT / path.lstrip('/')).read_bytes()
             content_type = 'text/javascript; charset=utf-8' if path.endswith('.js') else 'text/css; charset=utf-8'
         elif path.startswith('/figures/'):
